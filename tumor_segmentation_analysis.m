@@ -24,7 +24,7 @@
 RUN_CLASSICAL_BASELINES = true;   % re-converts every NIfTI to PNG on each run (slow)
 RUN_BOOSTING            = false;  % known-broken baseline; set to false to skip
 
-name = "Joseph";                  % "Joseph" | "Aaron" | "Neeka"
+name = "Aaron";                  % "Joseph" | "Aaron" | "Neeka"
 
 % Replace with local paths
 Joseph_sharedPath = "/Users/josephrexrode/UTDallas/2026-2027/MATH6346/FinalProject";
@@ -199,8 +199,10 @@ function convert2DFiles(niiFiles, rawFolder, segmentFolder)
 
         isSegmentation = endsWith(baseName, "seg");
 
-        for j = 1:size(vol, 3)
-            sliceNorm = mat2gray(vol(:, :, j));
+        numSlices = size(vol, 3);
+        for j = 1:numSlices
+            slice2D = vol(:, :, j);
+            sliceNorm = mat2gray(slice2D);
             outName = sprintf('%s_%s_slice_%03d.png', subFolderName, baseName, j);
 
             if isSegmentation
@@ -493,6 +495,7 @@ end
 
 function [nnModel, trainInfo] = trainNeuralNetwork( ...
     inputImages, wholeTumorMasks, trainIdx, validationIdx)
+
     rng(1);
     [XTrain, YTrain] = samplePixelData(inputImages, wholeTumorMasks, trainIdx, 10000);
     [XValidation, YValidation] = samplePixelData(inputImages, wholeTumorMasks, validationIdx, 5000);
@@ -556,6 +559,7 @@ function validScores = validateBoosting(slices, boostModel, inputImages, wholeTu
     classNames  = string(boostModel.ClassNames);
     tumorColumn = find(classNames == "Tumor", 1);
 
+    % Intentionally Embedded Function here
     function scores = predictBoostScores(model, features)
         [~, scores] = predict(model, features);
     end
@@ -773,6 +777,8 @@ end
 function metrics = compareRegionPixels(pred, gt)
     assert(isequal(size(pred), size(gt)), ...
         "Prediction and ground truth must have the same size");
+    % Only occurs when the dimensions are different between matrices
+    % e.g. (240 x 240) vs (256 x 256) would be rejected
 
     pred = logical(pred);
     gt   = logical(gt);
